@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart IT Dashboard</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/js/all.min.js"></script>
+<style>
+body { font-family:'Segoe UI',sans-serif; margin:0; background: linear-gradient(135deg,#00bfff,#00ffcc); transition: background 0.5s,color 0.5s;}
+body.dark { background:#121212; color:#fff;}
+.form-container { display:flex; justify-content:center; align-items:center; height:100vh; }
+form { background: rgba(255,255,255,0.25); backdrop-filter: blur(12px); padding:40px; border-radius:15px; width:340px; display:flex; flex-direction:column; }
+h2 { text-align:center; margin-bottom:20px;}
+input { margin:10px 0; padding:12px; border-radius:10px; border:1px solid #ccc; outline:none; }
+input:focus { border-color:#00bfff; box-shadow:0 0 8px rgba(0,191,255,0.4);}
+button { padding:12px; border-radius:10px; border:none; background:linear-gradient(90deg,#00bfff,#00ffcc); color:white; font-weight:bold; cursor:pointer; margin-top:10px; }
+button:hover { transform:scale(1.05);}
+.link { cursor:pointer; font-size:14px; margin-top:5px; text-align:center; display:block; color:#004466; text-decoration:underline;}
+.navbar-custom { display:flex; justify-content:space-around; margin-bottom:20px; border-radius:10px; padding:10px; background:#00bfff; }
+.navbar-custom a { cursor:pointer; font-weight:bold; color:white; text-decoration:none; }
+.navbar-custom a:hover { color:yellow;}
+.ticker { background:#e3f2fd; padding:10px; overflow:hidden; white-space:nowrap; border-radius:10px; margin-bottom:20px; }
+body.dark .ticker { background:#333; color:white;}
+.ticker span { display:inline-block; padding-right:50px; animation:ticker 15s linear infinite;}
+@keyframes ticker {0%{transform:translateX(100%);}100%{transform:translateX(-100%);}}
+.section { display:none; }
+.card { border-radius:15px; box-shadow:0 8px 20px rgba(0,0,0,0.1); padding:15px; margin-bottom:20px; transition:0.3s;}
+.card:hover{transform:scale(1.03);}
+.alert-level { font-size:1.2rem; font-weight:bold; text-align:center; margin-top:10px;}
+#greeting { text-align:center; font-size:2rem; font-weight:bold; margin-bottom:20px;
+background: linear-gradient(90deg,#ff416c,#ff4b2b,#00bfff,#00ffcc); -webkit-background-clip:text; -webkit-text-fill-color:transparent; animation: gradientAnim 5s ease infinite;}
+@keyframes gradientAnim {0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+#themeToggle { position:absolute; top:20px; right:20px; padding:10px; border:none; border-radius:10px; cursor:pointer; background:#00bfff; color:white;}
+#themeToggle:hover { background:#00a0d1;}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="form-container" id="login-page">
+<form id="loginForm">
+<h2><i class="fas fa-lock"></i> Login</h2>
+<input type="email" id="loginEmail" placeholder="Email" required>
+<input type="password" id="loginPassword" placeholder="Password" required>
+<button type="submit"><i class="fas fa-sign-in-alt"></i> Login</button>
+<span class="link" onclick="showPage('register')">New user? Register</span>
+</form>
+</div>
+
+<!-- REGISTER -->
+<div class="form-container" id="register-page" style="display:none;">
+<form id="registerForm">
+<h2><i class="fas fa-user-plus"></i> Register</h2>
+<input type="text" id="regName" placeholder="Full Name" required>
+<input type="email" id="regEmail" placeholder="Email" required>
+<input type="password" id="regPassword" placeholder="Password" required>
+<input type="password" id="regConfirm" placeholder="Confirm Password" required>
+<button type="submit"><i class="fas fa-user-check"></i> Register</button>
+<span class="link" onclick="showPage('login')">Back to Login</span>
+</form>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard" style="display:none; padding:20px;">
+<button id="themeToggle">Dark Mode</button>
+<div id="greeting"></div>
+
+<div class="navbar-custom">
+<a onclick="showSection('home')">Home</a>
+<a onclick="showSection('updates')">Updates</a>
+<a onclick="showSection('alerts')">Alerts</a>
+<a onclick="showSection('backups')">Backups</a>
+<a onclick="showSection('reports')">Reports</a>
+<a onclick="logoutUser()">Logout</a>
+</div>
+
+<div class="ticker"><span>Backup OK | CPU Normal | Patch Pending | Memory Normal</span></div>
+
+<!-- Sections -->
+<div id="home" class="section">
+<div class="row g-4">
+<div class="col-md-3"><div class="card text-center"><h5>CPU Usage</h5><canvas id="cpuChart" height="120"></canvas><div id="cpuAlert" class="alert-level text-success">Normal</div></div></div>
+<div class="col-md-3"><div class="card text-center"><h5>Memory Usage</h5><canvas id="memoryChart" height="120"></canvas><div id="memoryAlert" class="alert-level text-success">Normal</div></div></div>
+<div class="col-md-3"><div class="card text-center"><h5>Backup Status</h5><div id="backupStatus" class="alert-level text-success">OK</div><button class="btn btn-primary mt-2" onclick="simulateBackup()">Run Backup</button></div></div>
+<div class="col-md-3"><div class="card text-center"><h5>Patch Status</h5><div id="patchStatus" class="alert-level text-warning">Pending</div><button class="btn btn-success mt-2" onclick="simulatePatch()">Apply Patch</button></div></div>
+</div>
+</div>
+
+<div id="updates" class="section">
+<h3>Pending Updates</h3>
+<ul class="list-group">
+<li class="list-group-item">Server Patch 1 - Pending</li>
+<li class="list-group-item">Security Patch 3 - Pending</li>
+<li class="list-group-item">Database Patch 2 - Pending</li>
+</ul>
+</div>
+
+<div id="alerts" class="section">
+<h3>Current Alerts</h3>
+<ul class="list-group">
+<li class="list-group-item list-group-item-success">CPU Normal</li>
+<li class="list-group-item list-group-item-warning">Memory High</li>
+<li class="list-group-item list-group-item-danger">Backup Failed</li>
+</ul>
+</div>
+
+<div id="backups" class="section">
+<h3>Backups</h3>
+<button class="btn btn-primary mb-3" onclick="simulateBackup()">Run Backup Now</button>
+<ul id="backupHistory" class="list-group">
+<li class="list-group-item">Backup on 10 Oct 2025 - Success</li>
+</ul>
+</div>
+
+<div id="reports" class="section">
+<h3>Reports</h3>
+<div class="row">
+<div class="col-md-6"><div class="card text-center"><h5>CPU Usage</h5><canvas id="cpuChartReport" height="120"></canvas></div></div>
+<div class="col-md-6"><div class="card text-center"><h5>Memory Usage</h5><canvas id="memoryChartReport" height="120"></canvas></div></div>
+</div>
+</div>
+</div>
+
+<script>
+// USERS
+let users = JSON.parse(localStorage.getItem('users')) || [];
+
+// PAGE SWITCH
+function showPage(page){
+document.getElementById('login-page').style.display = (page==='login')?'flex':'none';
+document.getElementById('register-page').style.display = (page==='register')?'flex':'none';
+document.getElementById('dashboard').style.display = (page==='dashboard')?'block':'none';
+if(page==='dashboard') showSection('home');
+}
+
+// SECTION SWITCH
+function showSection(section){
+document.querySelectorAll('.section').forEach(s=>s.style.display='none');
+document.getElementById(section).style.display='block';
+}
+
+// LOGIN
+document.getElementById('loginForm').addEventListener('submit', e=>{
+e.preventDefault();
+let email=document.getElementById('loginEmail').value.trim();
+let password=document.getElementById('loginPassword').value.trim();
+let user=users.find(u=>u.email===email && u.password===password);
+if(user){ localStorage.setItem('loggedInUser',user.name); showPage('dashboard'); updateGreeting(); }
+else alert('Invalid credentials!');
+});
+
+// REGISTER
+document.getElementById('registerForm').addEventListener('submit', e=>{
+e.preventDefault();
+let name=document.getElementById('regName').value.trim();
+let email=document.getElementById('regEmail').value.trim();
+let password=document.getElementById('regPassword').value.trim();
+let confirm=document.getElementById('regConfirm').value.trim();
+if(password!==confirm){ alert("Passwords do not match!"); return; }
+if(users.find(u=>u.email===email)){ alert("User already exists!"); return; }
+users.push({name,email,password});
+localStorage.setItem('users',JSON.stringify(users));
+alert('Registered Successfully!'); showPage('login');
+});
+
+// GREETING
+function updateGreeting(){
+const name=localStorage.getItem('loggedInUser') || 'User';
+document.getElementById('greeting').textContent = `🎉 Welcome, ${name}! 🎉`;
+}
+
+// LOGOUT
+function logoutUser(){ localStorage.removeItem('loggedInUser'); showPage('login'); }
+
+// THEME TOGGLE
+document.getElementById('themeToggle').addEventListener('click', ()=>{
+document.body.classList.toggle('dark');
+document.body.classList.toggle('light');
+});
+
+// CHARTS
+const cpuCtx=document.getElementById('cpuChart').getContext('2d');
+const memCtx=document.getElementById('memoryChart').getContext('2d');
+const cpuRepCtx=document.getElementById('cpuChartReport').getContext('2d');
+const memRepCtx=document.getElementById('memoryChartReport').getContext('2d');
+
+const cpuChart=new Chart(cpuCtx,{type:'doughnut',data:{labels:['Used','Free'],datasets:[{data:[60,40],backgroundColor:['#00bfff','#e0e0e0']}]},options:{cutout:'70%',plugins:{legend:{display:false}}}});
+const memChart=new Chart(memCtx,{type:'doughnut',data:{labels:['Used','Free'],datasets:[{data:[45,55],backgroundColor:['#00ffcc','#e0e0e0']}]},options:{cutout:'70%',plugins:{legend:{display:false}}}});
+const cpuChartReport=new Chart(cpuRepCtx,{type:'doughnut',data:{labels:['Used','Free'],datasets:[{data:[60,40],backgroundColor:['#00bfff','#e0e0e0']}]},options:{cutout:'70%',plugins:{legend:{display:false}}}});
+const memChartReport=new Chart(memRepCtx,{type:'doughnut',data:{labels:['Used','Free'],datasets:[{data:[45,55],backgroundColor:['#00ffcc','#e0e0e0']}]},options:{cutout:'70%',plugins:{legend:{display:false}}}});
+
+// BACKUP & PATCH SIMULATION
+function simulateBackup(){
+const status=document.getElementById('backupStatus');
+status.textContent='Running...'; status.className='alert-level text-primary';
+setTimeout(()=>{ status.textContent='Success'; status.className='alert-level text-success';
+document.getElementById('backupHistory').innerHTML='<li class="list-group-item">Backup on '+new Date().toLocaleString()+' - Success</li>'+document.getElementById('backupHistory').innerHTML;
+addTickerMessage('Backup Success');
+},2000);
+}
+
+function simulatePatch(){
+const status=document.getElementById('patchStatus');
+status.textContent='Applying...'; status.className='alert-level text-primary';
+setTimeout(()=>{ status.textContent='Up-to-date'; status.className='alert-level text-success'; addTickerMessage('Patch Applied');},2500);
+}
+
+function addTickerMessage(msg){
+const ticker=document.querySelector('.ticker span');
+ticker.textContent=msg+' | '+ticker.textContent;
+}
+
+// ALERT UPDATES
+function updateAlerts(cpu,memory){
+const cpuAlert=document.getElementById('cpuAlert');
+const memAlert=document.getElementById('memoryAlert');
+cpu<60?cpuAlert.textContent='Normal':cpu<80?cpuAlert.textContent='High':(cpuAlert.textContent='Critical',addTickerMessage('CPU Critical!'));
+cpu<60?cpuAlert.className='alert-level text-success':cpu<80?cpuAlert.className='alert-level text-warning':cpuAlert.className='alert-level text-danger';
+memory<60?memAlert.textContent='Normal':memory<80?memAlert.textContent='High':(memAlert.textContent='Critical',addTickerMessage('Memory Critical!'));
+memory<60?memAlert.className='alert-level text-success':memory<80?memAlert.className='alert-level text-warning':memAlert.className='alert-level text-danger';
+}
+
+// SIMULATE CPU/MEMORY
+setInterval(()=>{
+let cpuVal=Math.floor(Math.random()*60)+20;
+let memVal=Math.floor(Math.random()*60)+20;
+cpuChart.data.datasets[0].data=[cpuVal,100-cpuVal]; cpuChart.update();
+memChart.data.datasets[0].data=[memVal,100-memVal]; memChart.update();
+cpuChartReport.data.datasets[0].data=[cpuVal,100-cpuVal]; cpuChartReport.update();
+memChartReport.data.datasets[0].data=[memVal,100-memVal]; memChartReport.update();
+updateAlerts(cpuVal,memVal);
+},3000);
+
+</script>
+</body>
+</html>
